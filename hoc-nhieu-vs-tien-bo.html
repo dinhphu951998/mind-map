@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mind Map – Học Nhiều ≠ Tiến Bộ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme="light"]{
+  --bg:#f5f3ee;--surface:#faf9f6;--surface2:#ffffff;--offset:#edeae4;
+  --border:#d4d0c8;--text:#1c1a14;--muted:#6b6860;--faint:#b5b3ae;
+  --inv:#f9f8f4;--primary:#01696f;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.06);--shadow-md:0 4px 16px rgba(0,0,0,.09);--shadow-lg:0 8px 32px rgba(0,0,0,.13);
+  --c1:#d97706;--c2:#dc2626;--c3:#7c3aed;--c4:#0891b2;--c5:#059669;--c6:#db2777;--c7:#01696f;--c8:#d97706;
+}
+[data-theme="dark"]{
+  --bg:#14130f;--surface:#1a1915;--surface2:#1f1e1a;--offset:#222019;
+  --border:#3a3830;--text:#d4d2ce;--muted:#7a7870;--faint:#524f4a;
+  --inv:#1c1a14;--primary:#4f98a3;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.3);--shadow-md:0 4px 16px rgba(0,0,0,.4);--shadow-lg:0 8px 32px rgba(0,0,0,.5);
+  --c1:#f59e0b;--c2:#f87171;--c3:#a78bfa;--c4:#22d3ee;--c5:#34d399;--c6:#f472b6;--c7:#4f98a3;--c8:#f59e0b;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{-webkit-font-smoothing:antialiased;}
+body{font-family:'Be Vietnam Pro',sans-serif;font-size:13px;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;}
+
+/* TOP BAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:var(--shadow-sm);position:relative;z-index:100;}
+.topbar-left .title{font-size:14px;font-weight:800;color:var(--primary);}
+.topbar-left .sub{font-size:10.5px;color:var(--muted);margin-top:2px;}
+.controls{display:flex;gap:6px;}
+.btn{width:32px;height:32px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:background 150ms;}
+.btn:hover{background:var(--offset);}
+
+/* VIEWPORT */
+#viewport{width:100%;height:calc(100vh - 53px);overflow:hidden;position:relative;cursor:grab;}
+#viewport.panning{cursor:grabbing;}
+
+/* WORLD (panned/zoomed) */
+#world{position:absolute;top:0;left:0;transform-origin:0 0;}
+
+/* SVG lines */
+#lines{position:absolute;top:0;left:0;pointer-events:none;}
+
+/* ROOT */
+.root{position:absolute;transform:translate(-50%,-50%);background:var(--primary);color:var(--inv);border-radius:14px;padding:14px 20px;text-align:center;font-weight:800;font-size:14px;line-height:1.4;box-shadow:var(--shadow-lg),0 0 0 4px color-mix(in srgb,var(--primary) 22%,transparent);z-index:10;min-width:150px;pointer-events:none;}
+.root .rsub{font-size:9.5px;font-weight:400;opacity:.7;margin-top:3px;}
+
+/* BRANCH */
+.branch{position:absolute;transform:translate(-50%,-50%);border-radius:11px;padding:9px 13px;min-width:150px;max-width:205px;background:var(--surface2);border:1.5px solid var(--border);box-shadow:var(--shadow-md);cursor:pointer;z-index:8;transition:box-shadow 150ms,border-color 150ms;}
+.branch:hover{box-shadow:var(--shadow-lg);border-color:var(--bc);}
+.branch.active{border-color:var(--bc);box-shadow:var(--shadow-lg),0 0 0 2px color-mix(in srgb,var(--bc) 30%,transparent);}
+.bhead{display:flex;align-items:center;gap:6px;margin-bottom:5px;}
+.bdot{width:8px;height:8px;border-radius:50%;background:var(--bc);flex-shrink:0;}
+.btitle{font-size:11px;font-weight:700;color:var(--bc);line-height:1.3;}
+.bitems{display:flex;flex-direction:column;gap:2.5px;padding-left:14px;}
+.bitem{font-size:10px;color:var(--muted);line-height:1.45;position:relative;}
+.bitem::before{content:'–';position:absolute;left:-11px;color:var(--bc);opacity:.5;}
+.bitem strong{color:var(--text);font-weight:600;}
+.btag{display:inline-block;font-size:8.5px;font-weight:600;padding:1px 5px;border-radius:4px;background:color-mix(in srgb,var(--bc) 14%,transparent);color:var(--bc);margin-top:4px;}
+
+/* SUBBRANCH */
+.sub{position:absolute;transform:translate(-50%,-50%);background:var(--surface);border:1px solid color-mix(in srgb,var(--bc) 40%,var(--border));border-radius:8px;padding:7px 11px;min-width:160px;max-width:200px;font-size:10px;color:var(--muted);box-shadow:var(--shadow-md);z-index:12;display:none;pointer-events:none;}
+.sub.show{display:block;}
+.stitle{font-size:10px;font-weight:700;color:var(--bc);margin-bottom:4px;}
+.sitem{line-height:1.5;position:relative;padding-left:10px;}
+.sitem::before{content:'·';position:absolute;left:2px;color:var(--bc);}
+
+/* LEGEND */
+.legend{position:fixed;bottom:16px;right:16px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:9px 13px;box-shadow:var(--shadow-md);font-size:9.5px;z-index:200;}
+.ltitle{font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px;font-size:9px;}
+.lrow{display:flex;align-items:center;gap:5px;margin-bottom:3px;}
+.ldot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="title">🧠 Mind Map – Học Nhiều ≠ Tiến Bộ</div>
+    <div class="sub">Kéo để di chuyển · Scroll để zoom · Bấm nhánh để xem chi tiết</div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="zin">+</button>
+    <button class="btn" id="zout">−</button>
+    <button class="btn" id="zreset" title="Reset">⊙</button>
+    <button class="btn" id="themetoggle">🌙</button>
+  </div>
+</div>
+
+<div id="viewport">
+  <div id="world">
+    <svg id="lines" width="1600" height="1100"></svg>
+
+    <!-- ROOT -->
+    <div class="root" id="root" style="left:740px;top:510px;">
+      HỌC NHIỀU<br>≠ TIẾN BỘ
+      <div class="rsub">Những điểm mù trong tư duy học tập</div>
+    </div>
+
+    <!-- B1 Bản chất -->
+    <div class="branch" id="b1" style="--bc:var(--c1);left:295px;top:215px;" onclick="toggle('b1','sb1')">
+      <div class="bhead"><div class="bdot"></div><div class="btitle">BẢN CHẤT VIỆC HỌC</div></div>
+      <div class="bitems">
+        <div class="bitem"><strong>Tái cấu trúc tư duy</strong></div>
+        <div class="bitem">Chủ động: hỏi, thử, sai, sửa</div>
+        <div class="bitem">Khó chịu = đang học thật</div>
+        <div class="bitem">Kết quả = dịch chuyển góc nhìn</div>
+      </div>
+      <span class="btag">Nền tảng</span>
+    </div>
+    <div class="sub" id="sb1" style="--bc:var(--c1);left:105px;top:100px;">
+      <div class="stitle">Chi tiết</div>
+      <div class="sitem">Não phải TỔ CHỨC LẠI, không chỉ thêm thông tin</div>
+      <div class="sitem">Học "dễ chịu" = chỉ ôn thứ đã biết</div>
+      <div class="sitem">Câu hỏi ngày càng khó = tư duy nâng cấp</div>
+    </div>
+
+    <!-- B2 Điểm mù 1 -->
+    <div class="branch" id="b2" style="--bc:var(--c2);left:570px;top:140px;" onclick="toggle('b2','sb2')">
+      <div class="bhead"><div class="bdot"></div><div class="btitle">ĐIỂM MÙ 1 – Học nhiều nhớ ít</div></div>
+      <div class="bitems">
+        <div class="bitem">Ebbinghaus: quên 70–90% sau 30 ngày</div>
+        <div class="bitem">Tiếp xúc ≠ sở hữu kiến thức</div>
+        <div class="bitem"><strong>3 giải pháp</strong> → bấm xem</div>
+      </div>
+      <span class="btag">Điểm mù #1</span>
+    </div>
+    <div class="sub" id="sb2" style="--bc:var(--c2);left:450px;top:42px;">
+      <div class="stitle">3 Giải pháp</div>
+      <div class="sitem">① Sơ đồ tư duy: tổng quan → chi tiết</div>
+      <div class="sitem">② Học giãn cách: 25–30 phút/phiên</div>
+      <div class="sitem">③ Hồi tưởng: đóng sách, tự vẽ lại</div>
+    </div>
+
+    <!-- B3 Điểm mù 2 -->
+    <div class="branch" id="b3" style="--bc:var(--c3);left:1060px;top:245px;" onclick="toggle('b3','sb3')">
+      <div class="bhead"><div class="bdot"></div><div class="btitle">ĐIỂM MÙ 2 – Cố quá phản tác dụng</div></div>
+      <div class="bitems">
+        <div class="bitem">Nỗ lực ≠ kết quả (phi tuyến)</div>
+        <div class="bitem">Hiệu suất giảm dần</div>
+        <div class="bitem">Đường cong đảo ngược</div>
+        <div class="bitem">Yerkes-Dodson: stress vừa = tốt nhất</div>
+      </div>
+      <span class="btag">Điểm mù #2</span>
+    </div>
+    <div class="sub" id="sb3" style="--bc:var(--c3);left:1235px;top:130px;">
+      <div class="stitle">4 Hành động</div>
+      <div class="sitem">① Nhận diện khi cần dừng</div>
+      <div class="sitem">② Hỏi "Mắc ở bước nào?" không phải "mình ngu"</div>
+      <div class="sitem">③ Chia nhỏ: 25' học – 5' nghỉ</div>
+      <div class="sitem">④ Thừa nhận cảm xúc, đừng cố xóa</div>
+    </div>
+
+    <!-- B4 Desirable Difficulties -->
+    <div class="branch" id="b4" style="--bc:var(--c4);left:1175px;top:500px;" onclick="toggle('b4','sb4')">
+      <div class="bhead"><div class="bdot"></div><div class="btitle">DESIRABLE DIFFICULTIES</div></div>
+      <div class="bitems">
+        <div class="bitem">Performance ≠ Learning (Bjork)</div>
+        <div class="bitem">Retrieval Practice (testing effect)</div>
+        <div class="bitem">Spaced Practice (+10–30%)</div>
+        <div class="bitem">Interleaving (61% vs 38%)</div>
+        <div class="bitem">Generation Effect (d=0.40)</div>
+      </div>
+      <span class="btag">Khoa học</span>
+    </div>
+    <div class="sub" id="sb4" style="--bc:var(--c4);left:1330px;top:410px;">
+      <div class="stitle">Phân biệt D vs U</div>
+      <div class="sitem">Desirable: khó nhưng có thể vượt qua</div>
+      <div class="sitem">Undesirable: tắc hoàn toàn / thiết kế kém</div>
+      <div class="sitem">Dấu hiệu: kết quả tức thì thấp, dài hạn cao</div>
+    </div>
+
+    <!-- B5 Spaced Repetition -->
+    <div class="branch" id="b5" style="--bc:var(--c5);left:1075px;top:745px;" onclick="toggle('b5','sb5')">
+      <div class="bhead"><div class="bdot"></div><div class="btitle">SPACED REPETITION – Lịch thực tế</div></div>
+      <div class="bitems">
+        <div class="bitem">SM-2: 1 → 7 → 16 → 35 ngày</div>
+        <div class="bitem">Giấc ngủ = chất keo ký ức (SWS)</div>
+        <div class="bitem">Công cụ: Anki (miễn phí)</div>
+      </div>
+      <span class="btag">Áp dụng</span>
+    </div>
+    <div class="sub" id="sb5" style="--bc:var(--c5);left:1240px;top:835px;">
+      <div class="stitle">Lịch SM-2</div>
+      <div class="sitem">Lần 1: ngày tiếp theo</div>
+      <div class="sitem">Lần 2: sau 7 ngày</div>
+      <div class="sitem">Lần 3: sau 16 ngày</div>
+      <div class="sitem">Lần 4: sau 35 ngày</div>
+      <div class="sitem">Anki tự điều chỉnh theo độ khó</div>
+    </div>
+
+    <!-- B6 Metacognition -->
+    <div class="branch" id="b6" style="--bc:var(--c6);left:740px;top:840px;" onclick="toggle('b6','sb6')">
+      <div class="bhead"><div class="bdot"></div><div class="btitle">METACOGNITION</div></div>
+      <div class="bitems">
+        <div class="bitem">Nhận ra ≠ Thực sự nhớ lại</div>
+        <div class="bitem">Delayed keyword sau mỗi buổi</div>
+        <div class="bitem">Thường xuyên soi lại cách học</div>
+      </div>
+      <span class="btag">Tư duy bậc cao</span>
+    </div>
+    <div class="sub" id="sb6" style="--bc:var(--c6);left:740px;top:970px;">
+      <div class="stitle">Cải thiện ngay</div>
+      <div class="sitem">Sau học: viết 5 từ khóa không nhìn tài liệu</div>
+      <div class="sitem">Hỏi: "Mình nhận ra hay thực sự nhớ?"</div>
+      <div class="sitem">Điều chỉnh theo kết quả tự kiểm tra</div>
+    </div>
+
+    <!-- B7 Hành động ngay -->
+    <div class="branch" id="b7" style="--bc:var(--c7);left:385px;top:760px;" onclick="toggle('b7','sb7')">
+      <div class="bhead"><div class="bdot"></div><div class="btitle">HÀNH ĐỘNG NGAY</div></div>
+      <div class="bitems">
+        <div class="bitem">Đóng tài liệu → tự nhớ lại</div>
+        <div class="bitem">25 phút học – 5 phút nghỉ</div>
+        <div class="bitem">Xen kẽ chủ đề khi ôn</div>
+        <div class="bitem">Ngủ sau học</div>
+        <div class="bitem">Hỏi: "Mắc ở bước nào?"</div>
+      </div>
+      <span class="btag">Checklist</span>
+    </div>
+    <div class="sub" id="sb7" style="--bc:var(--c7);left:210px;top:880px;">
+      <div class="stitle">Khung 1 buổi học</div>
+      <div class="sitem">5' warm-up: nhớ lại buổi trước</div>
+      <div class="sitem">25' học tài liệu mới</div>
+      <div class="sitem">5' nghỉ: đi bộ / uống nước</div>
+      <div class="sitem">10' retrieval: đóng sách, tự nhớ lại</div>
+      <div class="sitem">5' kiểm tra và ghi chú lỗi</div>
+    </div>
+
+    <!-- B8 Phân biệt D vs U -->
+    <div class="branch" id="b8" style="--bc:var(--c8);left:255px;top:565px;" onclick="toggle('b8','sb8')">
+      <div class="bhead"><div class="bdot"></div><div class="btitle">PHÂN BIỆT D vs U DIFFICULTIES</div></div>
+      <div class="bitems">
+        <div class="bitem">Có thể vượt qua được không?</div>
+        <div class="bitem">Có đủ nền tảng chưa?</div>
+        <div class="bitem">Khó do xử lý sâu hay thiết kế kém?</div>
+        <div class="bitem">Vật lộn được = desirable ✓</div>
+      </div>
+      <span class="btag">Tự kiểm tra</span>
+    </div>
+    <div class="sub" id="sb8" style="--bc:var(--c8);left:80px;top:485px;">
+      <div class="stitle">3 Câu hỏi phân biệt</div>
+      <div class="sitem">1. Tôi có thể tiến về phía trước được không?</div>
+      <div class="sitem">2. Tôi có đủ kiến thức nền chưa?</div>
+      <div class="sitem">3. Khó vì nội dung hay cách trình bày?</div>
+    </div>
+
+  </div><!-- #world -->
+</div><!-- #viewport -->
+
+<div class="legend">
+  <div class="ltitle">Chú thích</div>
+  <div class="lrow"><div class="ldot" style="background:var(--c1)"></div>Bản chất học / Phân biệt</div>
+  <div class="lrow"><div class="ldot" style="background:var(--c2)"></div>Điểm mù #1 – Hay quên</div>
+  <div class="lrow"><div class="ldot" style="background:var(--c3)"></div>Điểm mù #2 – Cố quá</div>
+  <div class="lrow"><div class="ldot" style="background:var(--c4)"></div>Desirable Difficulties</div>
+  <div class="lrow"><div class="ldot" style="background:var(--c5)"></div>Spaced Repetition</div>
+  <div class="lrow"><div class="ldot" style="background:var(--c6)"></div>Metacognition</div>
+  <div class="lrow"><div class="ldot" style="background:var(--c7)"></div>Hành động ngay</div>
+</div>
+
+<script>
+// ---- THEME ----
+const html = document.documentElement;
+const themeBtn = document.getElementById('themetoggle');
+let dark = matchMedia('(prefers-color-scheme:dark)').matches;
+html.setAttribute('data-theme', dark ? 'dark' : 'light');
+themeBtn.textContent = dark ? '☀️' : '🌙';
+themeBtn.addEventListener('click', () => {
+  dark = !dark;
+  html.setAttribute('data-theme', dark ? 'dark' : 'light');
+  themeBtn.textContent = dark ? '☀️' : '🌙';
+});
+
+// ---- BRANCH TOGGLE ----
+const active = new Set();
+function toggle(bId, sId) {
+  const b = document.getElementById(bId);
+  const s = document.getElementById(sId);
+  if (active.has(bId)) {
+    active.delete(bId);
+    b.classList.remove('active');
+    s.classList.remove('show');
+  } else {
+    active.add(bId);
+    b.classList.add('active');
+    s.classList.add('show');
+  }
+}
+
+// ---- DRAW SVG LINES ----
+const ROOT = { x: 740, y: 510 };
+const BRANCHES = [
+  { id: 'b1', x: 295, y: 215, color: '#d97706' },
+  { id: 'b2', x: 570, y: 140, color: '#dc2626' },
+  { id: 'b3', x: 1060, y: 245, color: '#7c3aed' },
+  { id: 'b4', x: 1175, y: 500, color: '#0891b2' },
+  { id: 'b5', x: 1075, y: 745, color: '#059669' },
+  { id: 'b6', x: 740,  y: 840, color: '#db2777' },
+  { id: 'b7', x: 385,  y: 760, color: '#01696f' },
+  { id: 'b8', x: 255,  y: 565, color: '#d97706' },
+];
+
+function drawLines() {
+  const svg = document.getElementById('lines');
+  svg.innerHTML = '';
+  BRANCHES.forEach(({ x, y, color }) => {
+    const dx = x - ROOT.x, dy = y - ROOT.y;
+    const cx1 = ROOT.x + dx * 0.45, cy1 = ROOT.y + dy * 0.05;
+    const cx2 = ROOT.x + dx * 0.55, cy2 = ROOT.y + dy * 0.95;
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', `M${ROOT.x},${ROOT.y} C${cx1},${cy1} ${cx2},${cy2} ${x},${y}`);
+    p.setAttribute('stroke', color);
+    p.setAttribute('stroke-width', '2');
+    p.setAttribute('fill', 'none');
+    p.setAttribute('stroke-opacity', '0.4');
+    svg.appendChild(p);
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', '4');
+    c.setAttribute('fill', color); c.setAttribute('opacity', '0.45');
+    svg.appendChild(c);
+  });
+}
+drawLines();
+
+// ---- PAN & ZOOM ----
+const viewport = document.getElementById('viewport');
+const world = document.getElementById('world');
+
+// World is 1600×1100 — start centered
+let tx = -(1600 / 2 - viewport.clientWidth / 2);
+let ty = -(1100 / 2 - viewport.clientHeight / 2);
+let scale = 0.82;
+
+function applyTransform() {
+  world.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+}
+
+// Initial center
+window.addEventListener('load', () => {
+  tx = -(1600 * scale / 2 - viewport.clientWidth / 2);
+  ty = -(1100 * scale / 2 - viewport.clientHeight / 2);
+  applyTransform();
+});
+
+// MOUSE drag
+let dragging = false, lastX = 0, lastY = 0;
+
+viewport.addEventListener('mousedown', e => {
+  // Only drag on viewport or world background (not branch cards)
+  if (e.target.closest('.branch') || e.target.closest('.sub') || e.target.closest('.root')) return;
+  dragging = true;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  viewport.classList.add('panning');
+  e.preventDefault();
+});
+
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  tx += e.clientX - lastX;
+  ty += e.clientY - lastY;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  applyTransform();
+});
+
+window.addEventListener('mouseup', () => {
+  dragging = false;
+  viewport.classList.remove('panning');
+});
+
+// TOUCH drag
+let touch0 = null;
+viewport.addEventListener('touchstart', e => {
+  if (e.touches.length === 1) {
+    touch0 = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }
+}, { passive: true });
+
+viewport.addEventListener('touchmove', e => {
+  if (e.touches.length === 1 && touch0) {
+    tx += e.touches[0].clientX - touch0.x;
+    ty += e.touches[0].clientY - touch0.y;
+    touch0 = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    applyTransform();
+    e.preventDefault();
+  }
+}, { passive: false });
+
+viewport.addEventListener('touchend', () => { touch0 = null; });
+
+// SCROLL / WHEEL zoom
+viewport.addEventListener('wheel', e => {
+  e.preventDefault();
+  const rect = viewport.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const delta = e.deltaY < 0 ? 1.1 : 0.91;
+  const newScale = Math.max(0.3, Math.min(2.2, scale * delta));
+  // Zoom toward cursor
+  tx = mx - (mx - tx) * (newScale / scale);
+  ty = my - (my - ty) * (newScale / scale);
+  scale = newScale;
+  applyTransform();
+}, { passive: false });
+
+// BUTTONS
+document.getElementById('zin').addEventListener('click', () => {
+  const cx = viewport.clientWidth / 2, cy = viewport.clientHeight / 2;
+  const ns = Math.min(scale * 1.15, 2.2);
+  tx = cx - (cx - tx) * (ns / scale);
+  ty = cy - (cy - ty) * (ns / scale);
+  scale = ns; applyTransform();
+});
+document.getElementById('zout').addEventListener('click', () => {
+  const cx = viewport.clientWidth / 2, cy = viewport.clientHeight / 2;
+  const ns = Math.max(scale * 0.87, 0.3);
+  tx = cx - (cx - tx) * (ns / scale);
+  ty = cy - (cy - ty) * (ns / scale);
+  scale = ns; applyTransform();
+});
+document.getElementById('zreset').addEventListener('click', () => {
+  scale = 0.82;
+  tx = -(1600 * scale / 2 - viewport.clientWidth / 2);
+  ty = -(1100 * scale / 2 - viewport.clientHeight / 2);
+  applyTransform();
+});
+</script>
+</body>
+</html>
